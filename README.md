@@ -64,7 +64,7 @@ mvn test
 
 ## Roadmap
 
-- [] Image model and quadtree.
+- [X] Image model and quadtree.
 - [] Image reconstruction.
 - [] Compression algorithms.
 - [] Image metrics.
