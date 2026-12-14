@@ -19,7 +19,7 @@ class SectionTest {
 
         assertEquals(2, section.x());
         assertEquals(4, section.y());
-        assertEquals(8, section.length());
+        assertEquals(8, section.size());
     }
 
     @ParameterizedTest(name = "x={0}, y={1}")
@@ -33,31 +33,31 @@ class SectionTest {
         assertEquals("Coordinates cannot be negative.", exception.getMessage());
     }
 
-    @ParameterizedTest(name = "length={0}")
+    @ParameterizedTest(name = "size={0}")
     @ValueSource(ints = {0, -1, -4})
-    @DisplayName("Should reject non-positive lengths")
-    void constructorShouldRejectNonPositiveLengths(int length) {
+    @DisplayName("Should reject non-positive sizes")
+    void constructorShouldRejectNonPositiveSizes(int size) {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> new Section(0, 0, length)
+                () -> new Section(0, 0, size)
         );
-        assertEquals("Length must be positive.", exception.getMessage());
+        assertEquals("Size must be positive.", exception.getMessage());
     }
 
-    @ParameterizedTest(name = "length={0}")
+    @ParameterizedTest(name = "size={0}")
     @ValueSource(ints = {3, 5, 6, 7, 12})
-    @DisplayName("Should reject lengths that are not powers of two")
-    void constructorShouldRejectNonPowerOfTwoLengths(int length) {
+    @DisplayName("Should reject sizes that are not powers of two")
+    void constructorShouldRejectNonPowerOfTwoSizes(int size) {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> new Section(0, 0, length)
+                () -> new Section(0, 0, size)
         );
-        assertEquals("Length must be a power of 2.", exception.getMessage());
+        assertEquals("Size must be a power of 2.", exception.getMessage());
     }
 
     @Test
     @DisplayName("Should identify pixel sections")
-    void isPixelShouldReturnTrueOnlyForUnitLength() {
+    void isPixelShouldReturnTrueOnlyForUnitSize() {
         assertTrue(new Section(0, 0, 1).isPixel());
         assertFalse(new Section(0, 0, 2).isPixel());
     }

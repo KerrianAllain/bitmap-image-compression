@@ -39,6 +39,12 @@ public final class QuadtreeNode {
         return isLeaf() && color == rgb;
     }
 
+    public QuadtreeNode child(int index) {
+        Checks.require(!isLeaf(), "A leaf has no child.");
+        Checks.require(0 <= index && index < 4, "Invalid child index.");
+        return children[index];
+    }
+
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class QuadtreeNodeTest {
@@ -86,6 +87,33 @@ class QuadtreeNodeTest {
         assertFalse(node.isIdentical(WHITE));
     }
 
+    @ParameterizedTest(name = "index={0}")
+    @CsvSource({"0", "1", "2", "3"})
+    @DisplayName("Should reject a child access on a leaf")
+    void shouldRejectAChildAccessOnALeaf(int index) {
+        QuadtreeNode node = QuadtreeNode.leaf(WHITE);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> node.child(index)
+        );
+        assertEquals("A leaf has no child.", exception.getMessage());
+    }
+
+    @ParameterizedTest(name = "index={0}")
+    @CsvSource({"-1", "4"})
+    @DisplayName("Should reject an invalid index query")
+    void childShouldThrowForInvalidIndex(int index) {
+        QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
+        QuadtreeNode node = QuadtreeNode.node(leaf, leaf, leaf, leaf);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> node.child(index)
+        );
+        assertEquals("Invalid child index.", exception.getMessage());
+    }
+
     @Test
     @DisplayName("Should format leaf color as hexadecimal")
     void toStringShouldFormatLeafColor() {
@@ -100,5 +128,10 @@ class QuadtreeNodeTest {
         QuadtreeNode black = QuadtreeNode.leaf(BLACK);
         QuadtreeNode node = QuadtreeNode.node(white, black, white, black);
         assertEquals("([ffffff] [000000] [ffffff] [000000])", node.toString());
+
+        assertEquals(node.child(0), white);
+        assertEquals(node.child(1), black);
+        assertEquals(node.child(2), white);
+        assertEquals(node.child(3), black);
     }
 }

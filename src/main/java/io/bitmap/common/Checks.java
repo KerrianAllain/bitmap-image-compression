@@ -11,6 +11,11 @@ public final class Checks {
         }
     }
 
+    public static void requireValidSize(int size) {
+        require(size > 0, "Size must be positive.");
+        require(Integer.bitCount(size) == 1, "Size must be a power of 2.");
+    }
+
     private Checks() {
     }
 }
