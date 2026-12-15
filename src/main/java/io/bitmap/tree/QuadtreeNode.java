@@ -6,6 +6,8 @@ import io.bitmap.common.Checks;
 
 public final class QuadtreeNode {
 
+    private static final int CHILD_COUNT = 4;
+
     private final QuadtreeNode[] children;
     private final int color;
 
@@ -14,7 +16,13 @@ public final class QuadtreeNode {
     }
 
     public static QuadtreeNode node(QuadtreeNode nw, QuadtreeNode ne, QuadtreeNode se, QuadtreeNode sw) {
-        QuadtreeNode[] children = {nw, ne, se, sw};
+        return node(new QuadtreeNode[]{nw, ne, se, sw});
+    }
+
+    public static QuadtreeNode node(QuadtreeNode[] children) {
+        Objects.requireNonNull(children, "Children cannot be null.");
+        Checks.require(children.length == CHILD_COUNT, "A node must have exactly " + CHILD_COUNT + " children.");
+
         for (QuadtreeNode child : children) {
             Objects.requireNonNull(child, "Node cannot be null.");
         }
@@ -22,7 +30,7 @@ public final class QuadtreeNode {
     }
 
     private QuadtreeNode(QuadtreeNode[] children, int color) {
-        this.children = children;
+        this.children = children == null ? null : children.clone();
         this.color = color;
     }
 
@@ -35,14 +43,42 @@ public final class QuadtreeNode {
         return children == null;
     }
 
+    public boolean isOverLeaf() {
+        if (isLeaf()) {
+            return false;
+        }
+
+        for (QuadtreeNode child : children) {
+            if (!child.isLeaf()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public boolean isIdentical(int rgb) {
         return isLeaf() && color == rgb;
     }
 
     public QuadtreeNode child(int index) {
-        Checks.require(!isLeaf(), "A leaf has no child.");
-        Checks.require(0 <= index && index < 4, "Invalid child index.");
+        Checks.require(!isLeaf(), "A leaf has no children.");
+        Checks.require(0 <= index && index < CHILD_COUNT, "Invalid child index.");
         return children[index];
+    }
+
+    public QuadtreeNode[] children() {
+        Checks.require(!isLeaf(), "A leaf has no children.");
+        return children.clone();
+    }
+
+    public int[] childrenColors() {
+        Checks.require(isOverLeaf(), "All children must be leaves.");
+
+        int[] colors = new int[CHILD_COUNT];
+        for (int index = 0; index < CHILD_COUNT; index++) {
+            colors[index] = children[index].color();
+        }
+        return colors;
     }
 
     @Override
