@@ -30,4 +30,10 @@ public record Section(int x, int y, int size) {
     public boolean isPixel() {
         return size == 1;
     }
+
+    public boolean containsSection(Section other) {
+        return other.x() >= x && other.y() >= y
+                && other.x() + other.size() <= x + size
+                && other.y() + other.size() <= y + size;
+    }
 }
