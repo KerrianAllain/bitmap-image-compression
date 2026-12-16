@@ -66,7 +66,7 @@ mvn test
 
 - [X] Image model and quadtree.
 - [X] Image reconstruction.
-- [] Compression algorithms.
+- [X] Compression algorithms.
 - [] Image metrics.
 - [] Binary serialization.
 - [] Complete file format.
