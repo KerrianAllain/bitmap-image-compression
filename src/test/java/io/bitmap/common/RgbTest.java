@@ -62,4 +62,29 @@ class RgbTest {
         assertEquals(0.7152 * 255, Rgb.computeLuminance(0xFF00FF00), 0.0001);
         assertEquals(0.0722 * 255, Rgb.computeLuminance(0xFF0000FF), 0.0001);
     }
+
+    @Test
+    @DisplayName("Should extract red channel")
+    void redShouldExtractRedChannel() {
+        assertEquals(255, Rgb.red(0xFFFF8040));
+        assertEquals(128, Rgb.red(0xFF804020));
+        assertEquals(0, Rgb.red(0xFF0080FF));
+    }
+
+    @Test
+    @DisplayName("Should extract green channel")
+    void greenShouldExtractGreenChannel() {
+        assertEquals(128, Rgb.green(0xFFFF8040));
+        assertEquals(64, Rgb.green(0xFF804020));
+        assertEquals(0, Rgb.green(0xFFFF00FF));
+    }
+
+    @Test
+    @DisplayName("Should extract blue channel")
+    void blueShouldExtractBlueChannel() {
+        assertEquals(64, Rgb.blue(0xFFFF8040));
+        assertEquals(32, Rgb.blue(0xFF804020));
+        assertEquals(0, Rgb.blue(0xFFFFFF00));
+    }
+
 }

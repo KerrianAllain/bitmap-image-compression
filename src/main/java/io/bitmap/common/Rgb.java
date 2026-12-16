@@ -38,15 +38,15 @@ public final class Rgb {
                 + Rgb.blue(color) * BLUE_FACTOR;
     }
 
-    private static int red(int rgb) {
+    public static int red(int rgb) {
         return (rgb >> 16) & MASK;
     }
 
-    private static int green(int rgb) {
+    public static int green(int rgb) {
         return (rgb >> 8) & MASK;
     }
 
-    private static int blue(int rgb) {
+    public static int blue(int rgb) {
         return rgb & MASK;
     }
 
