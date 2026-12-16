@@ -1,5 +1,7 @@
 package io.bitmap.model;
 
+import java.util.Objects;
+
 import io.bitmap.common.Checks;
 
 public record Section(int x, int y, int size) {
@@ -9,27 +11,23 @@ public record Section(int x, int y, int size) {
         Checks.requireValidSize(size);
     }
 
-    public Section nw() {
-        return new Section(x, y, half());
-    }
+    public Section child(Quadrant quadrant) {
+        Objects.requireNonNull(quadrant, "Quadrant cannot be null.");
+        int half = size / 2;
 
-    public Section ne() {
-        return new Section(x + half(), y, half());
-    }
-
-    public Section se() {
-        return new Section(x + half(), y + half(), half());
-    }
-
-    public Section sw() {
-        return new Section(x, y + half(), half());
+        return switch (quadrant) {
+            case NW ->
+                new Section(x, y, half);
+            case NE ->
+                new Section(x + half, y, half);
+            case SE ->
+                new Section(x + half, y + half, half);
+            case SW ->
+                new Section(x, y + half, half);
+        };
     }
 
     public boolean isPixel() {
         return size == 1;
-    }
-
-    private int half() {
-        return size / 2;
     }
 }

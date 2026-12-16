@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import io.bitmap.common.Checks;
 import io.bitmap.common.Rgb;
+import io.bitmap.model.Quadrant;
 import io.bitmap.tree.QuadtreeNode;
 
 public final class LambdaCompression {
@@ -20,9 +21,9 @@ public final class LambdaCompression {
             return node;
         }
 
-        QuadtreeNode[] children = node.children();
-        for (int index = 0; index < children.length; index++) {
-            children[index] = compressQuadtree(children[index], lambda);
+        QuadtreeNode[] children = new QuadtreeNode[Quadrant.length()];
+        for (Quadrant quadrant : Quadrant.values()) {
+            children[quadrant.index()] = compressQuadtree(node.child(quadrant), lambda);
         }
 
         QuadtreeNode compressedNode = QuadtreeNode.node(children);

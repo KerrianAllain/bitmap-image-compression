@@ -3,20 +3,17 @@ package io.bitmap.tree;
 import java.util.Objects;
 
 import io.bitmap.common.Checks;
+import io.bitmap.model.Quadrant;
 
 public final class QuadtreeNode {
 
-    private static final int CHILD_COUNT = 4;
+    private static final int CHILD_COUNT = Quadrant.length();
 
     private final QuadtreeNode[] children;
     private final int color;
 
     public static QuadtreeNode leaf(int color) {
         return new QuadtreeNode(null, color);
-    }
-
-    public static QuadtreeNode node(QuadtreeNode nw, QuadtreeNode ne, QuadtreeNode se, QuadtreeNode sw) {
-        return node(new QuadtreeNode[]{nw, ne, se, sw});
     }
 
     public static QuadtreeNode node(QuadtreeNode[] children) {
@@ -60,23 +57,18 @@ public final class QuadtreeNode {
         return isLeaf() && color == rgb;
     }
 
-    public QuadtreeNode child(int index) {
+    public QuadtreeNode child(Quadrant quadrant) {
+        Objects.requireNonNull(quadrant, "Quadrant cannot be null.");
         Checks.require(!isLeaf(), "A leaf has no children.");
-        Checks.require(0 <= index && index < CHILD_COUNT, "Invalid child index.");
-        return children[index];
-    }
-
-    public QuadtreeNode[] children() {
-        Checks.require(!isLeaf(), "A leaf has no children.");
-        return children.clone();
+        return children[quadrant.index()];
     }
 
     public int[] childrenColors() {
         Checks.require(isOverLeaf(), "All children must be leaves.");
 
         int[] colors = new int[CHILD_COUNT];
-        for (int index = 0; index < CHILD_COUNT; index++) {
-            colors[index] = children[index].color();
+        for (Quadrant quadrant : Quadrant.values()) {
+            colors[quadrant.index()] = children[quadrant.index()].color();
         }
         return colors;
     }
@@ -95,17 +87,16 @@ public final class QuadtreeNode {
         }
 
         builder.append("(");
-        children[0].toString(builder);
-        builder.append(" ");
-        children[1].toString(builder);
-        builder.append(" ");
-        children[2].toString(builder);
-        builder.append(" ");
-        children[3].toString(builder);
+        for (Quadrant quadrant : Quadrant.values()) {
+            if (quadrant != Quadrant.NW) {
+                builder.append(" ");
+            }
+            children[quadrant.index()].toString(builder);
+        }
         builder.append(")");
     }
 
-    private String colorToHex(int color) {
+    private static String colorToHex(int color) {
         return "%06x".formatted(color & 0xFFFFFF);
     }
 }

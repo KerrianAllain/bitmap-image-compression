@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.util.Objects;
 
 import io.bitmap.common.Checks;
+import io.bitmap.model.Quadrant;
 import io.bitmap.model.Section;
 
 public final class Quadtree {
@@ -17,8 +18,7 @@ public final class Quadtree {
         Checks.require(width == height, "Image dimensions must be equal.");
         Checks.require(Integer.bitCount(width) == 1, "Image dimensions must be a power of 2.");
 
-        Section section = new Section(0, 0, width);
-        return fromImage(image, section);
+        return fromImage(image, new Section(0, 0, width));
     }
 
     public static BufferedImage reconstruct(QuadtreeNode root, int size) {
@@ -26,8 +26,7 @@ public final class Quadtree {
         Checks.requireValidSize(size);
 
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Section section = new Section(0, 0, size);
-        reconstruct(root, section, image);
+        reconstruct(root, new Section(0, 0, size), image);
         return image;
     }
 
@@ -36,26 +35,29 @@ public final class Quadtree {
             return QuadtreeNode.leaf(image.getRGB(section.x(), section.y()));
         }
 
-        QuadtreeNode nw = fromImage(image, section.nw());
-        QuadtreeNode ne = fromImage(image, section.ne());
-        QuadtreeNode se = fromImage(image, section.se());
-        QuadtreeNode sw = fromImage(image, section.sw());
-
-        if (areIdenticalLeaves(nw, ne, se, sw)) {
-            return QuadtreeNode.leaf(nw.color());
+        QuadtreeNode[] children = new QuadtreeNode[Quadrant.length()];
+        for (Quadrant quadrant : Quadrant.values()) {
+            children[quadrant.index()] = fromImage(image, section.child(quadrant));
         }
-        return QuadtreeNode.node(nw, ne, se, sw);
+
+        return areIdenticalLeaves(children)
+                ? QuadtreeNode.leaf(children[0].color())
+                : QuadtreeNode.node(children);
     }
 
-    private static boolean areIdenticalLeaves(QuadtreeNode nw, QuadtreeNode ne, QuadtreeNode se, QuadtreeNode sw) {
-        if (!nw.isLeaf()) {
+    private static boolean areIdenticalLeaves(QuadtreeNode[] children) {
+        QuadtreeNode first = children[0];
+        if (!first.isLeaf()) {
             return false;
         }
 
-        int referenceRgb = nw.color();
-        return ne.isIdentical(referenceRgb)
-                && se.isIdentical(referenceRgb)
-                && sw.isIdentical(referenceRgb);
+        int referenceColor = first.color();
+        for (QuadtreeNode child : children) {
+            if (!child.isIdentical(referenceColor)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void reconstruct(QuadtreeNode node, Section section, BufferedImage image) {
@@ -64,10 +66,9 @@ public final class Quadtree {
             return;
         }
 
-        reconstruct(node.child(0), section.nw(), image);
-        reconstruct(node.child(1), section.ne(), image);
-        reconstruct(node.child(2), section.se(), image);
-        reconstruct(node.child(3), section.sw(), image);
+        for (Quadrant quadrant : Quadrant.values()) {
+            reconstruct(node.child(quadrant), section.child(quadrant), image);
+        }
     }
 
     private static void setSection(BufferedImage image, Section section, int rgb) {

@@ -1,7 +1,5 @@
 package io.bitmap.tree;
 
-import java.util.stream.Stream;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,10 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
+
+import io.bitmap.model.Quadrant;
 
 class QuadtreeNodeTest {
 
@@ -32,57 +28,37 @@ class QuadtreeNodeTest {
     void nodeShouldCreateInternalNode() {
         QuadtreeNode white = QuadtreeNode.leaf(WHITE);
         QuadtreeNode black = QuadtreeNode.leaf(BLACK);
-        QuadtreeNode node = QuadtreeNode.node(white, black, white, black);
+        QuadtreeNode node = node(white, black, white, black);
 
         assertFalse(node.isLeaf());
         assertEquals("([ffffff] [000000] [ffffff] [000000])", node.toString());
     }
 
-    @ParameterizedTest(name = "nw={0}, ne={1}, se={2}, sw={3}")
-    @MethodSource("provideNullChildrenCombinations")
-    @DisplayName("Should reject null children")
-    void nodeShouldRejectNullChildren(QuadtreeNode nw, QuadtreeNode ne, QuadtreeNode se, QuadtreeNode sw) {
-        NullPointerException exception = assertThrows(
-                NullPointerException.class,
-                () -> QuadtreeNode.node(nw, ne, se, sw)
-        );
-        assertEquals("Node cannot be null.", exception.getMessage());
-    }
-
-    private static Stream<Arguments> provideNullChildrenCombinations() {
-        QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        return Stream.of(
-                Arguments.of(null, leaf, leaf, leaf),
-                Arguments.of(leaf, null, leaf, leaf),
-                Arguments.of(leaf, leaf, null, leaf),
-                Arguments.of(leaf, leaf, leaf, null)
-        );
-    }
-
     @Test
-    @DisplayName("Should reject null children array")
+    @DisplayName("Should reject a null children array")
     void nodeShouldRejectNullChildrenArray() {
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> QuadtreeNode.node((QuadtreeNode[]) null)
+                () -> QuadtreeNode.node(null)
         );
         assertEquals("Children cannot be null.", exception.getMessage());
     }
 
-    @ParameterizedTest(name = "child count={0}")
-    @CsvSource({"0", "1", "3", "5"})
+    @Test
     @DisplayName("Should reject an invalid number of children")
-    void nodeShouldRejectInvalidChildrenCount(int count) {
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> QuadtreeNode.node(new QuadtreeNode[count])
-        );
-        assertEquals("A node must have exactly 4 children.", exception.getMessage());
+    void nodeShouldRejectInvalidChildrenCount() {
+        for (int count : new int[]{0, 1, 3, 5}) {
+            IllegalArgumentException exception = assertThrows(
+                    IllegalArgumentException.class,
+                    () -> QuadtreeNode.node(new QuadtreeNode[count])
+            );
+            assertEquals("A node must have exactly 4 children.", exception.getMessage());
+        }
     }
 
     @Test
-    @DisplayName("Should reject null elements in children array")
-    void nodeShouldRejectNullChildrenInArray() {
+    @DisplayName("Should reject null elements in the children array")
+    void nodeShouldRejectNullChildren() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
         QuadtreeNode[] children = {leaf, null, leaf, leaf};
 
@@ -94,22 +70,21 @@ class QuadtreeNodeTest {
     }
 
     @Test
-    @DisplayName("Should return a defensive copy of the input children array")
+    @DisplayName("Should copy the input children array")
     void nodeShouldCopyInputChildrenArray() {
-        QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode[] children = {leaf, leaf, leaf, leaf};
+        QuadtreeNode white = QuadtreeNode.leaf(WHITE);
+        QuadtreeNode[] children = {white, white, white, white};
 
         QuadtreeNode node = QuadtreeNode.node(children);
         children[0] = QuadtreeNode.leaf(BLACK);
-
-        assertEquals(WHITE, node.child(0).color());
+        assertEquals(WHITE, node.child(Quadrant.NW).color());
     }
 
     @Test
     @DisplayName("Should reject color access on internal nodes")
     void colorShouldRejectInternalNodes() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode node = QuadtreeNode.node(leaf, leaf, leaf, leaf);
+        QuadtreeNode node = node(leaf, leaf, leaf, leaf);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -130,100 +105,77 @@ class QuadtreeNodeTest {
     @DisplayName("Should not identify internal nodes as identical")
     void isIdenticalShouldReturnFalseForInternalNodes() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode node = QuadtreeNode.node(leaf, leaf, leaf, leaf);
+        QuadtreeNode node = node(leaf, leaf, leaf, leaf);
         assertFalse(node.isIdentical(WHITE));
     }
 
     @Test
-    @DisplayName("Should identify leaves as not being over-leaves")
+    @DisplayName("Should identify leaves as not being overleaves")
     void isOverLeafShouldReturnFalseForLeaf() {
         assertFalse(QuadtreeNode.leaf(WHITE).isOverLeaf());
     }
 
     @Test
-    @DisplayName("Should identify internal nodes with leaf children as over-leaves")
+    @DisplayName("Should identify internal nodes with leaf children as overleaves")
     void isOverLeafShouldReturnTrueForOverLeaf() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode node = QuadtreeNode.node(leaf, leaf, leaf, leaf);
+        QuadtreeNode node = node(leaf, leaf, leaf, leaf);
         assertTrue(node.isOverLeaf());
     }
 
     @Test
-    @DisplayName("Should identify internal nodes with internal children as not being over-leaves")
+    @DisplayName("Should reject internal nodes with internal children as overleaves")
     void isOverLeafShouldReturnFalseForInternalChild() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode internal = QuadtreeNode.node(leaf, leaf, leaf, leaf);
-        QuadtreeNode node = QuadtreeNode.node(internal, leaf, leaf, leaf);
-        assertFalse(node.isOverLeaf());
+        QuadtreeNode internal = node(leaf, leaf, leaf, leaf);
+        QuadtreeNode root = node(internal, leaf, leaf, leaf);
+        assertFalse(root.isOverLeaf());
     }
 
-    @ParameterizedTest(name = "index={0}")
-    @CsvSource({"0", "1", "2", "3"})
+    @Test
     @DisplayName("Should reject child access on a leaf")
-    void childShouldRejectLeaf(int index) {
-        QuadtreeNode node = QuadtreeNode.leaf(WHITE);
+    void childShouldRejectLeaf() {
+        QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> node.child(index)
+                () -> leaf.child(Quadrant.NW)
         );
         assertEquals("A leaf has no children.", exception.getMessage());
     }
 
-    @ParameterizedTest(name = "index={0}")
-    @CsvSource({"-1", "4"})
-    @DisplayName("Should reject invalid child indices")
-    void childShouldRejectInvalidIndex(int index) {
+    @Test
+    @DisplayName("Should reject a null quadrant")
+    void childShouldRejectNullQuadrant() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode node = QuadtreeNode.node(leaf, leaf, leaf, leaf);
+        QuadtreeNode node = node(leaf, leaf, leaf, leaf);
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> node.child(index)
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> node.child(null)
         );
-        assertEquals("Invalid child index.", exception.getMessage());
+        assertEquals("Quadrant cannot be null.", exception.getMessage());
     }
 
     @Test
     @DisplayName("Should return children in spatial order")
-    void childrenShouldReturnChildren() {
+    void childShouldReturnChildrenInSpatialOrder() {
         QuadtreeNode nw = QuadtreeNode.leaf(0xFF000001);
         QuadtreeNode ne = QuadtreeNode.leaf(0xFF000002);
         QuadtreeNode se = QuadtreeNode.leaf(0xFF000003);
         QuadtreeNode sw = QuadtreeNode.leaf(0xFF000004);
-        QuadtreeNode node = QuadtreeNode.node(nw, ne, se, sw);
+        QuadtreeNode node = node(nw, ne, se, sw);
 
-        assertArrayEquals(new QuadtreeNode[]{nw, ne, se, sw}, node.children());
-    }
-
-    @Test
-    @DisplayName("Should return a defensive copy of children")
-    void childrenShouldReturnDefensiveCopy() {
-        QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode node = QuadtreeNode.node(leaf, leaf, leaf, leaf);
-
-        QuadtreeNode[] children = node.children();
-        children[0] = QuadtreeNode.leaf(BLACK);
-
-        assertEquals(WHITE, node.child(0).color());
-    }
-
-    @Test
-    @DisplayName("Should reject children access on a leaf")
-    void childrenShouldRejectLeaf() {
-        QuadtreeNode node = QuadtreeNode.leaf(WHITE);
-
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                node::children
-        );
-        assertEquals("A leaf has no children.", exception.getMessage());
+        assertEquals(nw, node.child(Quadrant.NW));
+        assertEquals(ne, node.child(Quadrant.NE));
+        assertEquals(se, node.child(Quadrant.SE));
+        assertEquals(sw, node.child(Quadrant.SW));
     }
 
     @Test
     @DisplayName("Should return child colors")
     void childrenColorsShouldReturnColors() {
-        QuadtreeNode node = QuadtreeNode.node(
+        QuadtreeNode node = node(
                 QuadtreeNode.leaf(0xFF000001),
                 QuadtreeNode.leaf(0xFF000002),
                 QuadtreeNode.leaf(0xFF000003),
@@ -236,12 +188,12 @@ class QuadtreeNodeTest {
     @DisplayName("Should reject child color access when a child is internal")
     void childrenColorsShouldRejectInternalChild() {
         QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
-        QuadtreeNode internal = QuadtreeNode.node(leaf, leaf, leaf, leaf);
-        QuadtreeNode node = QuadtreeNode.node(leaf, internal, leaf, leaf);
+        QuadtreeNode internal = node(leaf, leaf, leaf, leaf);
+        QuadtreeNode root = node(leaf, internal, leaf, leaf);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                node::childrenColors
+                root::childrenColors
         );
         assertEquals("All children must be leaves.", exception.getMessage());
     }
@@ -249,17 +201,17 @@ class QuadtreeNodeTest {
     @Test
     @DisplayName("Should reject child color access on a leaf")
     void childrenColorsShouldRejectLeaf() {
-        QuadtreeNode node = QuadtreeNode.leaf(WHITE);
+        QuadtreeNode leaf = QuadtreeNode.leaf(WHITE);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                node::childrenColors
+                leaf::childrenColors
         );
         assertEquals("All children must be leaves.", exception.getMessage());
     }
 
     @Test
-    @DisplayName("Should format leaf color as hexadecimal")
+    @DisplayName("Should format leaf colors as hexadecimal")
     void toStringShouldFormatLeafColor() {
         assertEquals("[ffffff]", QuadtreeNode.leaf(WHITE).toString());
         assertEquals("[000000]", QuadtreeNode.leaf(BLACK).toString());
@@ -270,11 +222,11 @@ class QuadtreeNodeTest {
     void toStringShouldFormatInternalNodes() {
         QuadtreeNode white = QuadtreeNode.leaf(WHITE);
         QuadtreeNode black = QuadtreeNode.leaf(BLACK);
-        QuadtreeNode node = QuadtreeNode.node(white, black, white, black);
+        QuadtreeNode node = node(white, black, white, black);
         assertEquals("([ffffff] [000000] [ffffff] [000000])", node.toString());
-        assertEquals(white, node.child(0));
-        assertEquals(black, node.child(1));
-        assertEquals(white, node.child(2));
-        assertEquals(black, node.child(3));
+    }
+
+    private static QuadtreeNode node(QuadtreeNode nw, QuadtreeNode ne, QuadtreeNode se, QuadtreeNode sw) {
+        return QuadtreeNode.node(new QuadtreeNode[]{nw, ne, se, sw});
     }
 }
