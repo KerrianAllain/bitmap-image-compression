@@ -2,9 +2,9 @@ package io.bitmap.serialization;
 
 import java.util.Objects;
 
+import io.bitmap.bit.BitReader;
+import io.bitmap.bit.BitWriter;
 import io.bitmap.common.Checks;
-import io.bitmap.io.BitReader;
-import io.bitmap.io.BitWriter;
 import io.bitmap.model.Quadrant;
 import io.bitmap.tree.QuadtreeNode;
 

@@ -1,4 +1,4 @@
-package io.bitmap.io;
+package io.bitmap.bit;
 
 import java.util.Objects;
 
