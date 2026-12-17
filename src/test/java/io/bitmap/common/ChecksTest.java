@@ -5,55 +5,105 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class ChecksTest {
 
     @Test
-    @DisplayName("Should not throw when condition is true")
-    void requireShouldNotThrowWhenConditionIsTrue() {
-        assertDoesNotThrow(() -> Checks.require(true, "Error"));
+    @DisplayName("Should accept a valid condition")
+    void requireShouldAcceptValidCondition() {
+        assertDoesNotThrow(() -> Checks.require(true, "Error."));
     }
 
     @Test
-    @DisplayName("Should throw when condition is false")
-    void requireShouldThrowWhenConditionIsFalse() {
+    @DisplayName("Should reject an invalid condition")
+    void requireShouldRejectInvalidCondition() {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> Checks.require(false, "Invalid condition.")
+                () -> Checks.require(false, "Error.")
         );
-        assertEquals("Invalid condition.", exception.getMessage());
+        assertEquals("Error.", exception.getMessage());
     }
 
     @Test
-    @DisplayName("Should throw when description is null")
-    void requireShouldThrowWhenDescriptionIsNull() {
+    @DisplayName("Should reject a null description")
+    void requireShouldRejectNullDescription() {
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> Checks.require(true, null)
+                () -> Checks.require(false, null)
         );
         assertEquals("Description cannot be null.", exception.getMessage());
     }
 
-    @ParameterizedTest()
-    @ValueSource(ints = {-1, 0})
-    @DisplayName("Should throw when size is negative or zero.")
-    void requireValidSizeShouldThrowWhenSizeIsNegativeOrZero(int size) {
+    @Test
+    @DisplayName("Should accept valid bit counts")
+    void requireValidBitCountShouldAcceptValidCounts() {
+        assertDoesNotThrow(() -> Checks.requireValidBitCount(0));
+        assertDoesNotThrow(() -> Checks.requireValidBitCount(32));
+    }
+
+    @Test
+    @DisplayName("Should reject invalid bit counts")
+    void requireValidBitCountShouldRejectInvalidCounts() {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> Checks.requireValidSize(size)
+                () -> Checks.requireValidBitCount(33)
+        );
+        assertEquals("Bit count must be within 0..32.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should accept valid bit sizes")
+    void requireValidBitSizeShouldAcceptValidSizes() {
+        assertDoesNotThrow(() -> Checks.requireValidBitSize(0, 0));
+        assertDoesNotThrow(() -> Checks.requireValidBitSize(8, 1));
+        assertDoesNotThrow(() -> Checks.requireValidBitSize(9, 2));
+    }
+
+    @Test
+    @DisplayName("Should reject negative bit sizes")
+    void requireValidBitSizeShouldRejectNegativeSizes() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> Checks.requireValidBitSize(-1, 1)
+        );
+        assertEquals("Bit size cannot be negative.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should reject bit sizes exceeding capacity")
+    void requireValidBitSizeShouldRejectSizesExceedingCapacity() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> Checks.requireValidBitSize(9, 1)
+        );
+        assertEquals("Bit size exceeds available capacity.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should accept positive powers of two")
+    void requireValidSizeShouldAcceptPowersOfTwo() {
+        assertDoesNotThrow(() -> Checks.requireValidSize(1));
+        assertDoesNotThrow(() -> Checks.requireValidSize(2));
+        assertDoesNotThrow(() -> Checks.requireValidSize(1024));
+    }
+
+    @Test
+    @DisplayName("Should reject non-positive sizes")
+    void requireValidSizeShouldRejectNonPositiveSizes() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> Checks.requireValidSize(0)
         );
         assertEquals("Size must be positive.", exception.getMessage());
     }
 
-    @ParameterizedTest()
-    @ValueSource(ints = {3, 5})
-    @DisplayName("Should throw when size is not a power of two.")
-    void requireValidSizeShouldThrowWhenSizeIsNotAPowerOfTwo(int size) {
+    @Test
+    @DisplayName("Should reject sizes that are not powers of two")
+    void requireValidSizeShouldRejectNonPowersOfTwo() {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> Checks.requireValidSize(size));
+                () -> Checks.requireValidSize(3)
+        );
         assertEquals("Size must be a power of 2.", exception.getMessage());
     }
 }

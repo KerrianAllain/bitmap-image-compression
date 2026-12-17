@@ -68,7 +68,7 @@ mvn test
 - [X] Image reconstruction.
 - [X] Compression algorithms.
 - [X] Image metrics.
-- [] Binary serialization.
+- [X] Binary serialization.
 - [] Complete file format.
 - [] Codec and CLI.
 - [] Benchmarking.
